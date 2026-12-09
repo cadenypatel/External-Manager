@@ -90,6 +90,7 @@ FUNDS = [
          source="BNY Mellon fact sheet, 9/30/2026"),
 ]
 
+PENDING_DIST = {}  # filled by fetch_prices: {ticker: [(date, raw return, return used)]} (see fix_unposted_distributions)
 PRIVATE_ADJ = {}   # filled by fetch_prices: funds shown as public-equity-only (see private_sleeve.py)
 
 EVENTS = [("2026-11-05", "Nov 5, 2026 sell-off")]
@@ -160,6 +161,37 @@ def _download(tickers, start):
     return px
 
 
+DIST_LOOKBACK = 15    # trading days checked for an unposted distribution
+DIST_GAP = 0.04       # a one-day drop this much worse than the style index = unposted distribution
+
+
+def fix_unposted_distributions(px, log=print):
+    """Mutual funds pay year-end distributions (mostly in December). On the ex-date the NAV falls by
+    the payout - money paid to shareholders, not a loss. Yahoo's total-return prices absorb it only
+    once Yahoo records the distribution, often days later; until then it looks like a crash (e.g.
+    DRGYX -13% on Dec 8, 2026). For recent days, a drop more than DIST_GAP worse than the fund's style
+    index is treated as an unposted distribution and that day's return is set to the index's.
+    When Yahoo posts the distribution the gap disappears from its data, so this stops applying."""
+    PENDING_DIST.clear()
+    for f in FUNDS:
+        t = f["ticker"]
+        b = STYLE_INDEX[f["style"]]
+        if t not in px.columns:
+            continue
+        r = px[t].pct_change()
+        rb = px[b].pct_change() if b in px.columns else pd.Series(index=px.index, dtype=float)
+        rb = rb.fillna(px[SP500].pct_change())
+        for d in px.index[-DIST_LOOKBACK:]:
+            rf, ri = r.get(d), rb.get(d)
+            if pd.isna(rf) or pd.isna(ri) or rf > -DIST_GAP or rf - ri > -DIST_GAP:
+                continue
+            px.loc[d:, t] = px.loc[d:, t] * (1 + ri) / (1 + rf)
+            PENDING_DIST.setdefault(t, []).append((d.strftime("%Y-%m-%d"), round(float(rf), 4), round(float(ri), 4)))
+            log(f"  {t} {d:%Y-%m-%d}: {rf:+.2%} vs {b} {ri:+.2%} - treated as an unposted distribution "
+                f"(return set to the index's until Yahoo records it)")
+    return px
+
+
 def fetch_prices(tickers, start, attempts=4):
     """Download with retries: Yahoo occasionally rate-limits or returns partial data (common on
     cloud runners). Missing tickers are re-requested with a growing pause between tries."""
@@ -187,6 +219,7 @@ def fetch_prices(tickers, start, attempts=4):
         raise SystemExit("No S&P 500 data returned - aborting so the last good site stays up.")
     px = px[px[SP500].notna()]
     px = px[[t for t in tickers if t in px.columns]].copy()
+    px = fix_unposted_distributions(px, log=lambda m: print(m, file=sys.stderr))
     # Funds holding private companies an SMA can't own: use their public-equity-only returns.
     px, info = private_sleeve.adjust_prices(px, log=lambda m: print(m, file=sys.stderr))
     PRIVATE_ADJ.clear()
@@ -417,7 +450,8 @@ def build_json(px, rets, events, cur_df=None, bench_df=None):
         "named_events": [{"date": d, "label": l} for d, l in EVENTS],
         "indexes": INDEXES, "style_index": STYLE_INDEX, "sp500": SP500,
         "peer_benchmarks": PEER_BENCHMARKS,
-        "funds": [{**f, "pricing_basis": pricing_basis(f), "adjustment": PRIVATE_ADJ.get(f["ticker"])} for f in FUNDS],
+        "funds": [{**f, "pricing_basis": pricing_basis(f), "adjustment": PRIVATE_ADJ.get(f["ticker"]),
+                   "pending_distribution": PENDING_DIST.get(f["ticker"])} for f in FUNDS],
         "series": {"dates": [d.strftime("%Y-%m-%d") for d in px.index],
                    "price": {t: [None if pd.isna(v) else round(float(v), 6) for v in px[t].tolist()] for t in px.columns}},
     })

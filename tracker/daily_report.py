@@ -298,6 +298,11 @@ def render_md(d, mention=None, img_base=None):
     for t, v in M.PRIVATE_ADJ.items():
         L.append(f"\n<sub>{t}: the fund holds private companies an SMA can't own (about {v['private_pct_now']:.0f}% of assets, "
                  f"per its SEC filings), so its returns are shown for its public stocks only.</sub>")
+    for t, days in M.PENDING_DIST.items():
+        for d, raw, used in days:
+            L.append(f"\n<sub>{t}: paid a distribution on {fdate(d)} (NAV {pct(raw, sign=True)}) that Yahoo hasn't "
+                     f"recorded yet. A payout isn't a loss, so that day uses the style index's return "
+                     f"({pct(used, sign=True)}) until the distribution is posted.</sub>")
     L.append("\n---\n<sub>Public mutual fund and ETF proxies for the SMA strategies; end-of-day total returns from Yahoo Finance. "
              "No Eikon or other licensed data. For internal research and monitoring. Not investment advice.</sub>")
     title = f"Equity Manager Tracker · {fdate(last)} · S&P 500 {pct(sp['ret_1d'], sign=True)}"

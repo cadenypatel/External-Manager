@@ -311,7 +311,9 @@
     if (r.style === "Benchmark") return esc(v);
     const f = DATA.funds.find((x) => x.ticker === r.ticker) || {};
     const adj = f.adjustment ? ` · <b title="The fund holds private companies an SMA can't own (about ${num(f.adjustment.private_pct_now, 0)}% of assets per SEC filings). Returns shown are for its public stocks only.">public equity only</b>` : "";
-    return `${esc(v)}<br><span class="tag"><span class="dot ${r.style}"></span>${r.ticker} · ${f.vehicle || ""}${adj}</span>`;
+    const pend = (f.pending_distribution || []).map((p) => p[0]).join(", ");
+    const dist = pend ? ` · <b title="Paid a distribution (${pend}) that Yahoo hasn't recorded yet. A payout isn't a loss, so that day uses the style index's return until it's posted.">distribution pending</b>` : "";
+    return `${esc(v)}<br><span class="tag"><span class="dot ${r.style}"></span>${r.ticker} · ${f.vehicle || ""}${adj}${dist}</span>`;
   };
   const rankCell = (v, r) => (v == null ? "" : `${v} of ${r.peer_count}`);
   const bmkCell = (v) => (v ? `<span title="${esc(idxName(v))}">${esc(idxShort(v))}</span>` : "");
