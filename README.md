@@ -24,7 +24,7 @@ The public site's Holdings & trades section can load Eikon data through `start_e
 | Cantor Fitzgerald LC Focused | FICIX (R6) | Growth | Russell 1000 Growth |
 | Putnam US LCV Equity Concentrated | PVAL (ETF) | Value | Russell 1000 Value |
 | MFS Large Cap Value | MEIKX (R6) | Value | Russell 1000 Value |
-| Oakmark Large Cap Value | OANMX (Inst) | Value | S&P 500 (R1000 Value secondary) |
+| Oakmark Large Cap Value | OANMX (Inst) | Value | Russell 1000 Value (Harris U.S. Large Value SMA; the mutual fund uses the S&P 500) |
 | BNYM Newton Dynamic Value | DRGYX (Y) | Value | Russell 1000 Value |
 
 **Alger adjustment:** ALZFX holds ~9–10% in private companies the SMA can't own. Their stale marks understate the fund's volatility, so the tracker strips them out using Level 3 weights from SEC N-PORT filings (`config/private_sleeves.json`, refreshed by `python tracker/private_sleeve.py`). The raw NAV is kept as `ALZFX_NAV`.
