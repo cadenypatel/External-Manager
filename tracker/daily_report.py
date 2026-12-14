@@ -298,6 +298,10 @@ def render_md(d, mention=None, img_base=None):
     for t, v in M.PRIVATE_ADJ.items():
         L.append(f"\n<sub>{t}: the fund holds private companies an SMA can't own (about {v['private_pct_now']:.0f}% of assets, "
                  f"per its SEC filings), so its returns are shown for its public stocks only.</sub>")
+    for t, days in M.APPLIED_DIST.items():
+        for d, amt, add in days:
+            L.append(f"\n<sub>{t}: includes the ${amt:.4f}/share distribution paid {fdate(d)} (+{add:.2%}), confirmed on the "
+                     f"fund company's site but not yet recorded by Yahoo.</sub>")
     for t, days in M.PENDING_DIST.items():
         for d, raw, used in days:
             L.append(f"\n<sub>{t}: paid a distribution on {fdate(d)} (NAV {pct(raw, sign=True)}) that Yahoo hasn't "

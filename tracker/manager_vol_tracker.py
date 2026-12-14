@@ -165,6 +165,49 @@ DIST_LOOKBACK = 15    # trading days checked for an unposted distribution
 DIST_GAP = 0.04       # a one-day drop this much worse than the style index = unposted distribution
 
 
+KNOWN_DIST = ROOT / "config" / "distributions.json"
+APPLIED_DIST = {}  # filled by fetch_prices: {ticker: [(ex_date, amount, return added)]} from config/distributions.json
+
+
+def apply_known_distributions(px, log=print):
+    """Add distributions confirmed on the fund company's site that Yahoo hasn't recorded yet.
+    Yahoo's total-return series absorbs a distribution only once Yahoo posts it; a small payout
+    (e.g. Oakmark's 0.97% on Dec 10, 2026) is too small for fix_unposted_distributions to spot."""
+    APPLIED_DIST.clear()
+    try:
+        known = json.loads(KNOWN_DIST.read_text(encoding="utf-8"))
+    except Exception:
+        return px
+    for t, items in known.items():
+        if t.startswith("_") or t not in px.columns:
+            continue
+        try:
+            tk = yf.Ticker(t)
+            acts = tk.actions
+            start = pd.Timestamp(min(i["ex_date"] for i in items)) - pd.Timedelta(days=14)
+            raw = tk.history(start=start, auto_adjust=False)["Close"]
+            raw.index = pd.to_datetime(raw.index).tz_localize(None).normalize()
+            posted = pd.to_datetime(acts.index).tz_localize(None).normalize() if len(acts) else pd.DatetimeIndex([])
+        except Exception as e:
+            log(f"  {t}: couldn't check Yahoo's distribution record ({e}); skipped")
+            continue
+        for it in items:
+            ex = pd.Timestamp(it["ex_date"])
+            if len(posted) and (abs(posted - ex) <= pd.Timedelta(days=3)).any():
+                continue                                  # Yahoo has it now: its series is already right
+            prev = raw[raw.index < ex]
+            if prev.empty or ex not in px.index:
+                continue
+            add = float(it["amount"]) / float(prev.iloc[-1])
+            r = px[t].pct_change().get(ex)
+            if pd.isna(r):
+                continue
+            px.loc[ex:, t] = px.loc[ex:, t] * (1 + r + add) / (1 + r)
+            APPLIED_DIST.setdefault(t, []).append((ex.strftime("%Y-%m-%d"), float(it["amount"]), round(add, 4)))
+            log(f"  {t} {ex:%Y-%m-%d}: added ${it['amount']} distribution (+{add:.2%}) not yet on Yahoo")
+    return px
+
+
 def fix_unposted_distributions(px, log=print):
     """Mutual funds pay year-end distributions (mostly in December). On the ex-date the NAV falls by
     the payout - money paid to shareholders, not a loss. Yahoo's total-return prices absorb it only
@@ -219,6 +262,7 @@ def fetch_prices(tickers, start, attempts=4):
         raise SystemExit("No S&P 500 data returned - aborting so the last good site stays up.")
     px = px[px[SP500].notna()]
     px = px[[t for t in tickers if t in px.columns]].copy()
+    px = apply_known_distributions(px, log=lambda m: print(m, file=sys.stderr))
     px = fix_unposted_distributions(px, log=lambda m: print(m, file=sys.stderr))
     # Funds holding private companies an SMA can't own: use their public-equity-only returns.
     px, info = private_sleeve.adjust_prices(px, log=lambda m: print(m, file=sys.stderr))
@@ -451,7 +495,8 @@ def build_json(px, rets, events, cur_df=None, bench_df=None):
         "indexes": INDEXES, "style_index": STYLE_INDEX, "sp500": SP500,
         "peer_benchmarks": PEER_BENCHMARKS,
         "funds": [{**f, "pricing_basis": pricing_basis(f), "adjustment": PRIVATE_ADJ.get(f["ticker"]),
-                   "pending_distribution": PENDING_DIST.get(f["ticker"])} for f in FUNDS],
+                   "pending_distribution": PENDING_DIST.get(f["ticker"]),
+                   "confirmed_distribution": APPLIED_DIST.get(f["ticker"])} for f in FUNDS],
         "series": {"dates": [d.strftime("%Y-%m-%d") for d in px.index],
                    "price": {t: [None if pd.isna(v) else round(float(v), 6) for v in px[t].tolist()] for t in px.columns}},
     })
