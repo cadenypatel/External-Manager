@@ -18,10 +18,10 @@ The public site's Holdings & trades section can load Eikon data through `start_e
 
 | SMA strategy | Proxy | Peer group | Benchmark |
 |---|---|---|---|
-| JPMorgan Large Cap Growth | JLGMX (R6) | Growth | S&P 500 (manager's own: R1000 Growth) |
-| Goldman Sachs Strategic Large Growth | GSGO (ETF) | Growth | S&P 500 (manager's own: R1000 Growth) |
-| Alger Focus Equity | ALZFX (Z) | Growth | S&P 500 (manager's own: R1000 Growth) |
-| Cantor Fitzgerald LC Focused | FICIX (R6) | Growth | S&P 500 (manager's own: R1000 Growth) |
+| JPMorgan Large Cap Growth | JLGMX (R6) | Growth | Russell 1000 Growth |
+| Goldman Sachs Strategic Large Growth | GSGO (ETF) | Growth | Russell 1000 Growth |
+| Alger Focus Equity | ALZFX (Z) | Growth | Russell 1000 Growth |
+| Cantor Fitzgerald LC Focused | FICIX (R6) | Growth | Russell 1000 Growth |
 | Putnam US LCV Equity Concentrated | PVAL (ETF) | Value | Russell 1000 Value |
 | MFS Large Cap Value | MEIKX (R6) | Value | Russell 1000 Value |
 | Oakmark Large Cap Value | OANMX (Inst) | Value | Russell 1000 Value (Harris U.S. Large Value SMA; the mutual fund uses the S&P 500) |

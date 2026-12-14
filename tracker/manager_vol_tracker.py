@@ -61,23 +61,22 @@ STYLE_INDEX = {"Growth": R1G, "Value": R1V}
 # Benchmark rows shown under each peer group on the website (gray footer rows).
 PEER_BENCHMARKS = {"Growth": [SP500, "SPYG", R1G], "Value": [R1V, "SPYV"]}
 
-# stated_benchmark = the benchmark the team measures each manager against (growth: S&P 500; value: Russell 1000 Value).
-# source notes where the manager's own benchmark was confirmed.
+# stated_benchmark = the primary benchmark the manager lists; source says where it was confirmed.
 FUNDS = [
     dict(manager="JPMorgan Large Cap Growth", ticker="JLGMX", style="Growth", vehicle="Mutual fund",
-         description="JPMorgan Large Cap Growth Fund R6", stated_benchmark=SP500,
-         source="Fund prospectus / fact sheet. Team comparison: S&P 500 (manager's own: Russell 1000 Growth)."),
+         description="JPMorgan Large Cap Growth Fund R6", stated_benchmark=R1G,
+         source="Fund prospectus / fact sheet"),
     dict(manager="Goldman Sachs Strategic Large Growth", ticker="GSGO", style="Growth", vehicle="ETF",
          description="GS Growth Opportunities ETF (successor to GS Strategic Growth Fund, converted Nov 2025)",
-         stated_benchmark=SP500, source="GSAM fund page: 'Benchmark / Comparative Index: Russell 1000 Growth Index'. Team comparison: S&P 500 (manager's own: Russell 1000 Growth)."),
+         stated_benchmark=R1G, source="GSAM fund page: 'Benchmark / Comparative Index: Russell 1000 Growth Index'"),
     dict(manager="Alger Focus Equity", ticker="ALZFX", style="Growth", vehicle="Mutual fund",
-         description="Alger Focus Equity Fund Z", stated_benchmark=SP500,
-         source="Alger fund and SMA composite fact sheets. Team comparison: S&P 500 (manager's own: Russell 1000 Growth)."),
+         description="Alger Focus Equity Fund Z", stated_benchmark=R1G,
+         source="Alger fund and SMA composite fact sheets"),
     dict(manager="Cantor Fitzgerald LC Focused", ticker="FICIX", style="Growth", vehicle="Mutual fund",
-         description="Cantor Fitzgerald Large Cap Focused Fund R6", stated_benchmark=SP500,
+         description="Cantor Fitzgerald Large Cap Focused Fund R6", stated_benchmark=R1G,
          holdings_alt=["FICHX", "FICGX"],   # Lipper carries holdings on another share class (same portfolio)
          nport_series="S000075628",         # SEC series ID: quarterly N-PORT holdings when Eikon has none
-         source="Cantor LC Focused SMA fact sheet (S&P 500 shown as secondary comparison). Team comparison: S&P 500 (manager's own: Russell 1000 Growth)."),
+         source="Cantor LC Focused SMA fact sheet (S&P 500 shown as secondary comparison)"),
     dict(manager="Putnam US LCV Equity Concentrated", ticker="PVAL", style="Value", vehicle="ETF",
          description="Putnam Focused Large Cap Value ETF", stated_benchmark=R1V,
          source="Franklin Templeton PVAL fact sheet, 9/30/2026"),

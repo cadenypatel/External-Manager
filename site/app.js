@@ -480,7 +480,7 @@
     addPeer(rows, "ret_range", true, "ret");
     const cols = [
       { key: "manager", label: "Manager", txt: true, render: managerCell },
-      { key: "stated_benchmark", label: "Stated benchmark", txt: true, render: bmkCell, title: "The benchmark each manager is measured against: S&P 500 for growth, Russell 1000 Value for value" },
+      { key: "stated_benchmark", label: "Stated benchmark", txt: true, render: bmkCell, title: "The primary benchmark the manager lists" },
       { key: "ret_range", label: `Total return (${L})`, fmt: P, color: true },
       { key: "ret_peer_rank", label: "Peer rank", render: rankCell, title: "Rank within this peer group only (1 = best)" },
       { key: "ret_vs_peer", label: "vs peer median", fmt: Ps, color: true },
@@ -506,7 +506,7 @@
     const P = (v) => pct(v), Ps = (v) => pct(v, 2, true), R = (v) => num(v), L = rangeLabel();
     const cols = [
       { key: "manager", label: "Manager", txt: true, render: managerCell },
-      { key: "stated_benchmark", label: "Stated benchmark", txt: true, render: bmkCell, title: "The benchmark each manager is measured against: S&P 500 for growth, Russell 1000 Value for value" },
+      { key: "stated_benchmark", label: "Stated benchmark", txt: true, render: bmkCell, title: "The primary benchmark the manager lists" },
       { key: "event_ret", label: "Shock-day return", fmt: P, color: true },
       { key: "event_peer_rank", label: "Peer rank", render: rankCell, title: "Rank within this peer group only (1 = best)" },
       { key: "event_vs_peer", label: "vs peer median", fmt: Ps, color: true },
