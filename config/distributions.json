@@ -1,6 +1,18 @@
 {
- "_note": "Distributions confirmed on the fund company's own site, used only when Yahoo hasn't recorded them yet (a Yahoo record within 3 days of ex_date wins). amount = $ per share for the proxy's share class.",
+ "_note": "Distributions confirmed from public sources, used only when Yahoo hasn't recorded them yet (a Yahoo record within 3 days of ex_date wins). amount = $ per share for the proxy's share class.",
  "OANMX": [
-  {"ex_date": "2026-12-10", "amount": 1.8175, "source": "oakmark.com: 2026 Oakmark year-end fund distributions (Institutional class)"}
+  {"ex_date": "2026-12-10", "amount": 1.8175, "source": "oakmark.com: 2026 Oakmark year-end fund distributions (Institutional class); matches stockanalysis.com"}
+ ],
+ "MEIKX": [
+  {"ex_date": "2026-12-10", "amount": 16.62863, "source": "stockanalysis.com MEIKX dividend history: LT/ST capital gains, paid Dec 11, 2026"}
+ ],
+ "DRGYX": [
+  {"ex_date": "2026-12-08", "amount": 8.0161, "source": "stockanalysis.com DRGYX dividend history: LT capital gains, paid Dec 8, 2026"}
+ ],
+ "FICIX": [
+  {"ex_date": "2026-12-10", "amount": 0.7982, "source": "stockanalysis.com FICIX dividend history: LT/ST capital gains, paid Dec 11, 2026"}
+ ],
+ "JLGMX": [
+  {"ex_date": "2026-12-11", "amount": 7.39, "source": "J.P. Morgan '2026 Estimated Capital Gain Distributions' (Oct 2026): Large Cap Growth $0.34 ST + $7.05 LT, all share classes. Estimate; replace with the actual when published"}
  ]
 }

@@ -13,7 +13,10 @@
   const charts = {};
   const TD = 252;
   const FLAG_PP = 1.5;                // holdings: flag weight moves of this many percentage points
-  const RANGE_LABEL = { "63": "3M", "126": "6M", "252": "1Y", "756": "3Y", max: "since 2020" };
+  const RANGE_LABEL = { qtd: "QTD", "126": "last 6M", ytd: "YTD", "252": "1Y", "756": "3Y", max: "since 2020" };
+  // trading days of history used to size a day's move in sigmas (QTD/YTD can be only a few days long)
+  const SIGMA_DAYS = { qtd: 63, ytd: 252 };
+  const sigmaDays = () => SIGMA_DAYS[rangeKey] || Number(rangeKey);
 
   // ---------- formatting ----------
   const MINUS = "−";
@@ -86,7 +89,7 @@
   }
   // Lookback windows are exact calendar periods (like fund companies' trailing returns): the 1Y
   // window ending Nov 19, 2026 starts from the close on or before Nov 19, 2025.
-  const RANGE_MONTHS = { "63": 3, "126": 6, "252": 12, "756": 36 };
+  const RANGE_MONTHS = { "126": 6, "252": 12, "756": 36 };
   const baseIdx = (end, months) => {                 // last trading day on or before end date - months
     const d = new Date(E.dates[end] + "T12:00:00");
     const day = d.getDate();
@@ -97,12 +100,19 @@
     return i;
   };
   const win = (end) => {
-    const start = rangeKey === "max" ? E.minIdx : Math.max(1, baseIdx(end, RANGE_MONTHS[rangeKey]) + 1);
+    const start = rangeKey === "max" ? E.minIdx : rangeKey === "ytd" ? ytdStart(end) : rangeKey === "qtd" ? qtdStart(end)
+      : Math.max(1, baseIdx(end, RANGE_MONTHS[rangeKey]) + 1);
     return [Math.min(start, end), end];
   };
   const ytdStart = (end) => {                        // first trading day of the end date's year
     const y = E.dates[end].slice(0, 4);
     let i = end; while (i > 0 && E.dates[i - 1].slice(0, 4) === y) i--;
+    return i;
+  };
+  const qtr = (iso) => iso.slice(0, 4) + "Q" + Math.floor((Number(iso.slice(5, 7)) - 1) / 3);
+  const qtdStart = (end) => {                        // first trading day of the end date's calendar quarter
+    const q = qtr(E.dates[end]);
+    let i = end; while (i > 0 && qtr(E.dates[i - 1]) === q) i--;
     return i;
   };
   // S&P 500 move in sigmas, measured against its own volatility over the lookback window ending the day before.
@@ -111,7 +121,7 @@
     const s = E.ret[DATA.sp500], out = new Array(E.n).fill(null);
     for (let i = 2; i < E.n; i++) {
       if (s[i] == null) continue;
-      const a = rangeKey === "max" ? 1 : Math.max(1, i - Number(rangeKey)), b = i;   // returns a..i-1
+      const a = rangeKey === "max" ? 1 : Math.max(1, i - sigmaDays()), b = i;   // returns a..i-1
       const c = E.spCnt[b] - E.spCnt[a];
       if (c < 40) continue;
       const sum = E.spSum[b] - E.spSum[a], sq = E.spSq[b] - E.spSq[a];
@@ -325,7 +335,7 @@
     DATA.funds.forEach((f) => {
       const t = f.ticker, sb = f.stated_benchmark, si = benchFor(f.style), ev = E.ret[t][e];
       if (ev == null) return;                                // fund didn't exist yet / no price that day
-      const ownWin = nn(E.ret[t].slice(rangeKey === "max" ? 1 : Math.max(1, e - Number(rangeKey)), e));
+      const ownWin = nn(E.ret[t].slice(rangeKey === "max" ? 1 : Math.max(1, e - sigmaDays()), e));
       const sdOwn = ownWin.length >= 20 ? std(ownWin) : null;   // fund's own daily volatility over the lookback
       const bSpy = beta(t, SP, a, b);
       rows.push({
@@ -606,7 +616,7 @@
     sigmaHits.reverse();
     panel.hidden = false;
     document.getElementById("sigmaHead").innerHTML =
-      `<b>${sigmaHits.length}</b> day${sigmaHits.length === 1 ? "" : "s"} with an S&amp;P 500 move of ≥ ${sigmaK}σ (vs its own volatility over the prior ${rangeLabel()}) in the ${rangeLabel()} window. Click one to analyze it.`;
+      `<b>${sigmaHits.length}</b> day${sigmaHits.length === 1 ? "" : "s"} with an S&amp;P 500 move of ≥ ${sigmaK}σ (vs its own volatility over the prior ${({ qtd: "3 months", ytd: "year" })[rangeKey] || rangeLabel()}) in the ${rangeLabel()} window. Click one to analyze it.`;
     const shown = sigmaHits.slice(0, 200);
     document.getElementById("sigmaList").innerHTML = shown.map((i) => {
       const s = sig[i], r = E.ret[DATA.sp500][i];
