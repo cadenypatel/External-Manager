@@ -632,6 +632,7 @@
     return {
       manager: name, ticker: t, style, stated_benchmark: sb || "", pricing_basis: basis, last_date: E.dates[li],
       ret_1d: E.ret[t][li], ret_ytd: periodRet(t, ytdStart(li), li), ret_range: periodRet(t, a, b), vol_range: annVol(t, a, b),
+      ret_vs_stated: sb ? periodRet(t, a, b) - periodRet(sb, a, b) : null,
       beta_spy: beta(t, DATA.sp500, a, b), beta_stated: sb ? beta(t, sb, a, b) : null, corr_stated: sb ? corr(t, sb, a, b) : null,
       te_stated: sb ? te(t, sb, a, b) : null, up_cap: sb ? capture(t, sb, a, b, "up") : null, down_cap: sb ? capture(t, sb, a, b, "down") : null,
       max_dd: maxDD(t, a, b), obs: countObs(t, a, b),
@@ -653,8 +654,8 @@
       { key: "ret_ytd", label: "YTD", fmt: P, color: true, title: "Total return since the last close of the prior year" },
       { key: "ret_range", label: `Return (${L})`, fmt: P, color: true },
       { key: "ret_peer_rank", label: "Return peer rank", render: rankCell },
+      { key: "ret_vs_stated", label: "vs stated bmk", fmt: (v) => pct(v, 2, true), color: true, title: "Return over the window minus the stated benchmark's return (percentage points)" },
       { key: "vol_range", label: `Vol (${L})`, fmt: (v) => pct(v, 1) },
-      { key: "vol_peer_rank", label: "Vol peer rank", render: rankCell, title: "1 = lowest volatility in this peer group" },
       { key: "beta_spy", label: "Beta vs S&P 500", fmt: R },
       { key: "beta_stated", label: "Beta vs stated bmk", fmt: R },
       { key: "corr_stated", label: "Corr vs stated bmk", fmt: R },
@@ -668,7 +669,7 @@
       const med = (k) => median(rs.map((r) => r[k]));
       const si = benchFor(style);
       const footer = [
-        { manager: `${style} peer median`, ...Object.fromEntries(["ret_1d", "ret_ytd", "ret_range", "vol_range", "beta_spy", "max_dd"].map((k) => [k, med(k)])) },
+        { manager: `${style} peer median`, ...Object.fromEntries(["ret_1d", "ret_ytd", "ret_range", "ret_vs_stated", "vol_range", "beta_spy", "max_dd"].map((k) => [k, med(k)])) },
         ...peerBenchmarks(style).map((t) => riskRow(idxName(t), t, "Benchmark", null, t.startsWith("^") ? "Index level (close)" : "ETF close (total return)", a, b)),
       ];
       table(document.getElementById("risk" + style), cols, rs, { sortable: true, sortKey: "vol_range", asc: true, footer });
