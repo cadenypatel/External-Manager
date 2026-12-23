@@ -235,6 +235,65 @@ def fix_unposted_distributions(px, log=print):
     return px
 
 
+def _yahoo_quote(ticker):
+    """Latest price from Yahoo's quote data: (price, time in New York, instrument type)."""
+    import urllib.parse
+    import urllib.request
+    from zoneinfo import ZoneInfo
+    url = ("https://query1.finance.yahoo.com/v8/finance/chart/" + urllib.parse.quote(ticker)
+           + "?range=5d&interval=1d")
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        m = json.loads(r.read())["chart"]["result"][0]["meta"]
+    t = dt.datetime.fromtimestamp(m["regularMarketTime"], ZoneInfo("America/New_York"))
+    return float(m["regularMarketPrice"]), t.replace(tzinfo=None), m.get("instrumentType", "")
+
+
+def fill_blank_closes(px, log=print, recent=3):
+    """Yahoo sometimes returns a day's daily bar with no close (Dec 22, 2026: every ticker blank)
+    even though its live quote already shows that day's closing price / NAV. Fill blank cells in the
+    last few rows from the quote, but only when the quote is that day's close:
+      - indexes / ETFs: quoted at or after 4pm ET on that date;
+      - mutual funds: NAV posted after that day's 4pm and before the next trading day's 4pm.
+    If Yahoo's S&P quote is a completed day missing from the history entirely, that row is added."""
+    if px.empty:
+        return px
+    quotes = {}
+
+    def quote(t):
+        if t not in quotes:
+            try:
+                quotes[t] = _yahoo_quote(t)
+            except Exception as e:
+                log(f"  {t}: no Yahoo quote ({e})")
+                quotes[t] = None
+        return quotes[t]
+
+    q = quote(SP500)
+    if q and q[1].hour >= 16 and pd.Timestamp(q[1].date()) > px.index[-1] and q[1].weekday() < 5:
+        px.loc[pd.Timestamp(q[1].date())] = float("nan")
+        px = px.sort_index()
+    rows = list(px.index[-recent:])
+    for t in px.columns:
+        for k, d in enumerate(rows):
+            if not pd.isna(px.at[d, t]) or px[t].loc[:d].dropna().empty:
+                continue
+            q = quote(t)
+            if not q:
+                break
+            price, when, kind = q
+            close = dt.datetime.combine(d.date(), dt.time(16, 0))
+            nxt = rows[k + 1] if k + 1 < len(rows) else None
+            if kind == "MUTUALFUND":
+                ok = when >= close and (nxt is None or when < dt.datetime.combine(nxt.date(), dt.time(16, 0)))
+            else:
+                ok = when >= close and when.date() == d.date()
+            if ok:
+                px.at[d, t] = price
+                log(f"  {t} {d:%Y-%m-%d}: Yahoo's daily bar was blank; used its quoted close {price}")
+    return px
+
+
 def fetch_prices(tickers, start, attempts=4):
     """Download with retries: Yahoo occasionally rate-limits or returns partial data (common on
     cloud runners). Missing tickers are re-requested with a growing pause between tries."""
@@ -255,6 +314,7 @@ def fetch_prices(tickers, start, attempts=4):
         for t in missing:
             if t in more.columns and more[t].notna().any():
                 px = px.join(more[[t]], how="outer") if t not in px.columns else px.combine_first(more[[t]])
+    px = fill_blank_closes(px, log=lambda m: print(m, file=sys.stderr))
     missing = [t for t in tickers if t not in px.columns or px[t].dropna().empty]
     if missing:
         print(f"WARNING: no data returned for {missing}", file=sys.stderr)
